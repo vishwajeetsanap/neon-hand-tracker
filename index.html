@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Futuristic real-time AI hand tracking and neon gesture visualizer powered by MediaPipe and HTML5 Canvas.">
+  <title>NEON MATRIX // Real-Time AI Hand Tracking & Gesture AR</title>
+  
+  <!-- Google Fonts for Cyberpunk HUD Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- MediaPipe Hands & Camera Utils Dependencies via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Sci-Fi Grid Background & Scanlines -->
+  <div class="bg-grid"></div>
+  <div class="scanlines"></div>
+
+  <!-- Main Viewport Container -->
+  <div class="app-viewport">
+    
+    <!-- Hidden Raw Video Element -->
+    <video id="webcam-video" playsinline muted style="display: none;"></video>
+
+    <!-- Interactive Canvas Layer -->
+    <canvas id="output-canvas"></canvas>
+
+    <!-- Futuristic Glassmorphism HUD Overlays -->
+    
+    <!-- Top Left HUD: AI Telemetry & Gesture Panel -->
+    <div class="hud-panel hud-top-left" id="hud-telemetry">
+      <div class="hud-corner top-left"></div>
+      <div class="hud-corner top-right"></div>
+      <div class="hud-corner bottom-left"></div>
+      <div class="hud-corner bottom-right"></div>
+
+      <div class="hud-header">
+        <div class="hud-indicator" id="status-indicator"></div>
+        <div class="hud-title-group">
+          <h1 class="hud-title">NEON MATRIX AI</h1>
+          <div class="hud-subtitle">HAND TRACKING // AR SYSTEM v3.2</div>
+        </div>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-data-grid">
+        <div class="data-node">
+          <span class="data-label">SYSTEM STATUS</span>
+          <span class="data-value highlight-cyan" id="val-status">INITIALIZING</span>
+        </div>
+        <div class="data-node">
+          <span class="data-label">HANDS DETECTED</span>
+          <span class="data-value highlight-magenta" id="val-hands">0 / 2</span>
+        </div>
+        <div class="data-node full-width">
+          <span class="data-label">ACTIVE GESTURE</span>
+          <div class="gesture-display">
+            <span class="gesture-name highlight-yellow" id="val-gesture">SEARCHING...</span>
+            <span class="gesture-hand-badge" id="val-hand-type">STANDBY</span>
+          </div>
+        </div>
+        <div class="data-node full-width">
+          <div class="confidence-header">
+            <span class="data-label">TRACKING CONFIDENCE</span>
+            <span class="confidence-num highlight-green" id="val-confidence">0%</span>
+          </div>
+          <div class="confidence-bar-bg">
+            <div class="confidence-bar-fill" id="val-confidence-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right HUD: System Diagnostics & FPS -->
+    <div class="hud-panel hud-top-right">
+      <div class="diag-node">
+        <span class="diag-label">FPS</span>
+        <span class="diag-value highlight-cyan" id="val-fps">00</span>
+      </div>
+      <div class="diag-node">
+        <span class="diag-label">TRACKING</span>
+        <span class="diag-value highlight-green" id="val-tracking">OFF</span>
+      </div>
+      <div class="diag-node">
+        <span class="diag-label">LATENCY</span>
+        <span class="diag-value highlight-purple" id="val-latency">-- ms</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center Toast Guidance Message -->
+    <div class="hud-toast" id="hud-toast">
+      <div class="toast-icon">❖</div>
+      <div class="toast-text" id="toast-text">CLICK "START CAMERA" TO INITIALIZE NEON TRACKING MATRIX</div>
+    </div>
+
+    <!-- Control Center Panel (Bottom Center Floating Bar) -->
+    <div class="control-panel">
+      
+      <!-- Primary Camera Trigger Buttons -->
+      <div class="btn-group">
+        <button id="btn-start" class="btn btn-primary glow-cyan">
+          <span class="btn-icon">▶</span> START CAMERA
+        </button>
+        <button id="btn-stop" class="btn btn-danger glow-red" disabled>
+          <span class="btn-icon">■</span> STOP CAMERA
+        </button>
+      </div>
+
+      <div class="panel-v-divider"></div>
+
+      <!-- Quick Toggles -->
+      <div class="toggle-group">
+        <button id="toggle-neon" class="btn-toggle active" title="Toggle Inter-hand Neon Laser Lines">
+          <span class="toggle-led"></span> NEON MATRIX
+        </button>
+        <button id="toggle-skeleton" class="btn-toggle active" title="Toggle Hand Bones & Joints">
+          <span class="toggle-led"></span> SKELETON
+        </button>
+        <button id="toggle-hud-labels" class="btn-toggle active" title="Toggle AR Holographic Labels">
+          <span class="toggle-led"></span> AR LABELS
+        </button>
+        <button id="toggle-trails" class="btn-toggle active" title="Toggle Motion Blur Trails">
+          <span class="toggle-led"></span> TRAILS
+        </button>
+        <button id="toggle-particles" class="btn-toggle active" title="Toggle Fingertip Energy Sparks">
+          <span class="toggle-led"></span> SPARKS
+        </button>
+      </div>
+
+      <div class="panel-v-divider"></div>
+
+      <!-- Performance Mode Preset Selector -->
+      <div class="theme-group">
+        <label for="select-model">AI ENGINE</label>
+        <select id="select-model" class="cyber-select">
+          <option value="0" selected>LITE (60 FPS FAST⚡)</option>
+          <option value="1">FULL MODEL (ACCURATE)</option>
+        </select>
+      </div>
+
+      <!-- Controls & Adjustments -->
+      <div class="slider-group">
+        <div class="slider-header">
+          <label for="input-sensitivity">SMOOTHING</label>
+          <span id="val-sensitivity">75%</span>
+        </div>
+        <input type="range" id="input-sensitivity" min="10" max="95" value="75">
+      </div>
+
+      <div class="theme-group">
+        <label for="select-theme">COLOR THEME</label>
+        <select id="select-theme" class="cyber-select">
+          <option value="spectrum">RAINBOW SPECTRUM</option>
+          <option value="cyan">CYBERPUNK CYAN</option>
+          <option value="magenta">NEON MAGENTA</option>
+          <option value="solar">SOLAR PLASMA</option>
+          <option value="matrix">MATRIX GREEN</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- Permission / Error Modal Banner -->
+    <div class="modal-overlay" id="modal-error" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-alert-icon">⚠</span>
+          <h2 id="modal-title">SYSTEM ALERT</h2>
+        </div>
+        <p class="modal-body" id="modal-msg">Camera access is required for AI hand tracking.</p>
+        <button class="btn btn-primary" id="btn-modal-dismiss">UNDERSTOOD</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="script.js"></script>
+</body>
+</html>
